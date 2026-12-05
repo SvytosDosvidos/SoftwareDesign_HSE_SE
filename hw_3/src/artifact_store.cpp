@@ -9,7 +9,7 @@ ArtifactStore::ArtifactStore(const fs::path& directory) : directory_(directory) 
     fs::create_directories(directory_);
 }
 
-std::uint64_t ArtifactStore::save(const std::string& content) {
+std::uint64_t ArtifactStore::save(const std::string& content, const std::optional<Submission>& submission) {
     std::lock_guard lock(mutex_);
 
     while (!fs::create_directory(directory_ / std::to_string(next_id_))) {
@@ -23,6 +23,11 @@ std::uint64_t ArtifactStore::save(const std::string& content) {
     file.open(folder / "upload.tmp", std::ios::binary);
     file.write(content.data(), content.size());
     file.close();
+    if (submission) {
+        file.open(folder / "submission.json");
+        file << submission->json(id);
+        file.close();
+    }
     fs::rename(folder / "upload.tmp", folder / "content");
     return id;
 }

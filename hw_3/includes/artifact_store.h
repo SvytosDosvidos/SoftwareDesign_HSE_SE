@@ -1,5 +1,7 @@
 #pragma once
 
+#include "submission.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
@@ -10,7 +12,7 @@ class ArtifactStore {
 public:
     explicit ArtifactStore(const std::filesystem::path& directory);
 
-    std::uint64_t save(const std::string& content);
+    std::uint64_t save(const std::string& content, const std::optional<Submission>& submission);
     std::optional<std::string> find(const std::string& id) const;
 
 private:

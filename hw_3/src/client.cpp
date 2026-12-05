@@ -1,3 +1,4 @@
+#include "../includes/submission.h"
 #include "../third_party/httplib.h"
 
 #include <fstream>
@@ -5,8 +6,13 @@
 #include <string>
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::cerr << "Usage: client <file>\n";
+    if (argc != 4) {
+        std::cerr << "Usage: client <file> <student_id> <assignment_id>\n";
+        return 1;
+    }
+
+    if (!valid_submission_id(argv[2]) || !valid_submission_id(argv[3])) {
+        std::cerr << "IDs must use 1-64 letters (A-Z, a-z), digits, underscores or hyphens\n";
         return 1;
     }
 
@@ -28,7 +34,8 @@ int main(int argc, char** argv) {
     content.append(buffer, file.gcount());
 
     httplib::Client gateway("127.0.0.1", 8080);
-    auto reply = gateway.Post("/submit", content, "application/octet-stream");
+    httplib::Headers headers{{"X-Student-Id", argv[2]}, {"X-Assignment-Id", argv[3]}};
+    auto reply = gateway.Post("/submit", headers, content, "application/octet-stream");
     if (!reply) {
         std::cerr << "Gateway request failed: " << httplib::to_string(reply.error()) << '\n';
         return 1;

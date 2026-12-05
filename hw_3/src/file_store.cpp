@@ -1,6 +1,7 @@
 #include "../includes/artifact_store.h"
 #include "../third_party/httplib.h"
 
+#include <chrono>
 #include <iostream>
 
 namespace {
@@ -8,10 +9,23 @@ constexpr int port = 8081;
 
 void register_routes(httplib::Server& server, ArtifactStore& store) {
     server.Post("/artifacts", [&store](const httplib::Request& request, httplib::Response& response) {
-        const auto id = std::to_string(store.save(request.body));
+        std::optional<Submission> submission;
+        if (request.has_header("X-Student-Id") || request.has_header("X-Assignment-Id")) {
+            const auto student = request.get_header_value("X-Student-Id");
+            const auto assignment = request.get_header_value("X-Assignment-Id");
+            if (!valid_submission_id(student) || !valid_submission_id(assignment)) {
+                response.status = 400;
+                response.set_content("Expected valid X-Student-Id and X-Assignment-Id", "text/plain");
+                return;
+            }
+            const auto now = std::chrono::system_clock::now();
+            submission = Submission{student, assignment, std::chrono::floor<std::chrono::seconds>(now).time_since_epoch().count()};
+        }
+        const auto id = store.save(request.body, submission);
         response.status = 201;
-        response.set_header("Location", "/artifacts/" + id);
-        response.set_content("{\"artifact_id\":" + id + "}", "application/json");
+        response.set_header("Location", "/artifacts/" + std::to_string(id));
+        const auto receipt = submission ? submission->json(id) : "{\"artifact_id\":" + std::to_string(id) + "}";
+        response.set_content(receipt, "application/json");
     });
 
     server.Get(R"(/artifacts/([1-9][0-9]*))", [&store](const httplib::Request& request, httplib::Response& response) {

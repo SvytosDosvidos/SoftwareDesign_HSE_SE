@@ -10,3 +10,5 @@ add_executable(client src/client.cpp
 )
 
 add_executable(file_store src/file_store.cpp src/artifact_store.cpp)
+
+add_executable(file_analysis src/file_analysis.cpp)
