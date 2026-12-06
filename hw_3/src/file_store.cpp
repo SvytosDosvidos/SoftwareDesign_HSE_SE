@@ -28,6 +28,10 @@ void register_routes(httplib::Server& server, ArtifactStore& store) {
         response.set_content(receipt, "application/json");
     });
 
+    server.Get(R"(/assignments/([A-Za-z0-9_-]{1,64})/submissions)", [&store](const httplib::Request& request, httplib::Response& response) {
+        response.set_content(store.submissions(request.matches[1].str()).dump(), "application/json");
+    });
+
     server.Get(R"(/artifacts/([1-9][0-9]*))", [&store](const httplib::Request& request, httplib::Response& response) {
         const auto id = request.matches[1].str();
         auto content = store.find(id);

@@ -7,6 +7,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include "../third_party/json.hpp"
 
 class ArtifactStore {
 public:
@@ -14,6 +15,8 @@ public:
 
     std::uint64_t save(const std::string& content, const std::optional<Submission>& submission);
     std::optional<std::string> find(const std::string& id) const;
+
+    nlohmann::json submissions(const std::string& assignment_id) const;
 
 private:
     std::filesystem::path directory_;

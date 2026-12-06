@@ -1,6 +1,7 @@
 #include "../includes/artifact_store.h"
 
 #include <fstream>
+#include <algorithm>
 #include <iterator>
 
 namespace fs = std::filesystem;
@@ -45,4 +46,24 @@ std::optional<std::string> ArtifactStore::find(const std::string& id) const {
     file.exceptions(std::ios::failbit | std::ios::badbit);
     file.open(path, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+}
+
+nlohmann::json ArtifactStore::submissions(const std::string& assignment_id) const {
+    auto result = nlohmann::json::array();
+    for (const auto& entry : fs::directory_iterator(directory_)) {
+        const auto receipt = entry.path() / "submission.json";
+        if (!fs::is_regular_file(entry.path() / "content") || !fs::is_regular_file(receipt)) {
+            continue;
+        }
+        std::ifstream file(receipt);
+        const auto submission = nlohmann::json::parse(file);
+        if (submission.at("assignment_id") == assignment_id) {
+            result.push_back(submission);
+        }
+    }
+
+    std::sort(result.begin(), result.end(), [](const auto& left, const auto& right) {
+        return left.at("artifact_id") < right.at("artifact_id");
+    });
+    return result;
 }
