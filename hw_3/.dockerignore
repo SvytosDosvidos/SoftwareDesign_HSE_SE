@@ -1,0 +1,8 @@
+*
+!CMakeLists.txt
+!src/
+!src/**
+!includes/
+!includes/**
+!third_party/
+!third_party/**

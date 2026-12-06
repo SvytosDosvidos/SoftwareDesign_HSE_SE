@@ -1,0 +1,30 @@
+services:
+  store:
+    build:
+      context: .
+      target: store
+    volumes:
+      - artifacts:/data/artifacts
+
+  analysis:
+    build:
+      context: .
+      target: analysis
+    depends_on:
+      - store
+    volumes:
+      - reports:/data/reports
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    depends_on:
+      - store
+      - analysis
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  artifacts:
+  reports:

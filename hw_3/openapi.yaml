@@ -1,0 +1,215 @@
+openapi: 3.1.0
+info:
+  title: ВышBuild
+  version: 1.0.0
+  description: |
+    Запустите сервисы командой docker compose up --build.
+    Отправьте файл через POST /submit и используйте artifact_id из квитанции
+    для скачивания работы и просмотра отчёта. Все запросы проходят через Gateway.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /:
+    get:
+      operationId: showReportPage
+      summary: Открыть страницу отчётов для преподавателя
+      parameters:
+        - name: assignment
+          in: query
+          schema: { $ref: '#/components/schemas/Identifier' }
+          example: hw-3
+      responses:
+        '200':
+          description: Страница загружает сводку по выбранному заданию через Gateway.
+          content:
+            text/html:
+              schema: { type: string }
+  /submit:
+    post:
+      operationId: submitWork
+      summary: Сдать работу и дождаться проверки
+      parameters:
+        - name: X-Student-Id
+          in: header
+          required: true
+          schema: { $ref: '#/components/schemas/Identifier' }
+          example: '42'
+        - name: X-Assignment-Id
+          in: header
+          required: true
+          schema: { $ref: '#/components/schemas/Identifier' }
+          example: hw-3
+      requestBody:
+        required: true
+        description: Исходные байты одного файла. Пустой файл тоже считается сдачей.
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: Файл и отчёт сохранены. Пустой файл получает статус failed.
+          headers:
+            Location: { $ref: '#/components/headers/ArtifactLocation' }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Receipt'
+                  - type: object
+                    required: [report]
+                    properties:
+                      report: { $ref: '#/components/schemas/Report' }
+              example:
+                artifact_id: 1
+                student_id: '42'
+                assignment_id: hw-3
+                submitted_at: 1796500000
+                report: { artifact_id: 1, status: passed, success: true, details: File contains data }
+        '400':
+          description: Отсутствует или некорректен ID студента или задания.
+          content:
+            text/plain:
+              schema: { type: string }
+        '503': { $ref: '#/components/responses/SubmitError' }
+        default: { $ref: '#/components/responses/SubmitError' }
+  /artifacts/{artifact_id}:
+    parameters:
+      - $ref: '#/components/parameters/ArtifactId'
+    get:
+      operationId: downloadArtifact
+      summary: Скачать исходный файл
+      responses:
+        '200':
+          description: Исходные байты файла.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/Missing' }
+        default: { $ref: '#/components/responses/ServiceError' }
+  /reports/{artifact_id}:
+    parameters:
+      - $ref: '#/components/parameters/ArtifactId'
+    get:
+      operationId: getReport
+      summary: Получить сохранённый отчёт
+      responses:
+        '200': { $ref: '#/components/responses/SavedReport' }
+        '404': { $ref: '#/components/responses/Missing' }
+        default: { $ref: '#/components/responses/ServiceError' }
+  /analyze/{artifact_id}:
+    parameters:
+      - $ref: '#/components/parameters/ArtifactId'
+    post:
+      operationId: analyzeArtifact
+      summary: Проверить уже сохранённую работу
+      description: Повторная проверка обновляет отчёт для той же сдачи.
+      responses:
+        '200':
+          description: Отчёт сохранён.
+          headers:
+            Location:
+              schema: { type: string, example: /reports/1 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '404': { $ref: '#/components/responses/Missing' }
+        default: { $ref: '#/components/responses/ServiceError' }
+  /assignments/{assignment_id}/reports:
+    parameters:
+      - name: assignment_id
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+        example: hw-3
+    get:
+      operationId: listAssignmentReports
+      summary: Посмотреть все попытки сдачи по заданию
+      responses:
+        '200':
+          description: Сдачи по возрастанию artifact_id. Для задания без сдач возвращается пустой массив.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/Receipt'
+                    - type: object
+                      required: [report]
+                      properties:
+                        report:
+                          description: До первой завершённой проверки значение равно null.
+                          oneOf:
+                            - $ref: '#/components/schemas/Report'
+                            - type: 'null'
+        default: { $ref: '#/components/responses/ServiceError' }
+components:
+  parameters:
+    ArtifactId:
+      name: artifact_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      example: 1
+  headers:
+    ArtifactLocation:
+      description: Путь для скачивания файла.
+      schema: { type: string, example: /artifacts/1 }
+  schemas:
+    Identifier:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,64}$'
+    Receipt:
+      type: object
+      required: [artifact_id, student_id, assignment_id, submitted_at]
+      properties:
+        artifact_id: { type: integer, minimum: 1 }
+        student_id: { $ref: '#/components/schemas/Identifier' }
+        assignment_id: { $ref: '#/components/schemas/Identifier' }
+        submitted_at:
+          type: integer
+          description: Время сдачи в секундах Unix.
+    Report:
+      type: object
+      required: [artifact_id, status, success, details]
+      properties:
+        artifact_id: { type: integer, minimum: 1 }
+        status: { type: string, enum: [passed, failed] }
+        success: { type: boolean }
+        details: { type: string }
+    SavedWithoutReport:
+      allOf:
+        - $ref: '#/components/schemas/Receipt'
+        - type: object
+          required: [error, retry_path]
+          properties:
+            error: { type: string }
+            retry_path: { type: string, example: /analyze/1 }
+  responses:
+    SavedReport:
+      description: Сохранённый результат проверки.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Report' }
+    Missing:
+      description: Запрошенный файл или отчёт отсутствует.
+      content:
+        text/plain:
+          schema: { type: string }
+    ServiceError:
+      description: Ошибка сервиса или связи с ним.
+      content:
+        text/plain:
+          schema: { type: string }
+    SubmitError:
+      description: |
+        При сбое Store Gateway возвращает текст ошибки. Если файл сохранён,
+        но проверка завершилась ошибкой, ответ содержит квитанцию и retry_path.
+        Отправьте POST на этот путь, чтобы повторить проверку той же сдачи.
+      headers:
+        Location: { $ref: '#/components/headers/ArtifactLocation' }
+      content:
+        text/plain:
+          schema: { type: string }
+        application/json:
+          schema: { $ref: '#/components/schemas/SavedWithoutReport' }
