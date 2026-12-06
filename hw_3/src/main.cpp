@@ -1,4 +1,5 @@
 #include "../includes/submission.h"
+#include "reports_page.h"
 #include "../third_party/httplib.h"
 #include "../third_party/json.hpp"
 
@@ -95,6 +96,10 @@ int main(int argc, char** argv) {
     const std::string store_url = argc > 1 ? argv[1] : "http://127.0.0.1:8081";
     const std::string analysis_url = argc > 2 ? argv[2] : "http://127.0.0.1:8082";
     httplib::Server gateway;
+
+    gateway.Get("/", [](const httplib::Request&, httplib::Response& response) {
+        response.set_content(reports_page, "text/html; charset=utf-8");
+    });
 
     gateway.Post("/submit", [&](const httplib::Request& request, httplib::Response& response) {
         submit(request, response, store_url, analysis_url);

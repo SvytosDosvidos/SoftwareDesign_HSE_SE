@@ -9,6 +9,21 @@ info:
 servers:
   - url: http://127.0.0.1:8080
 paths:
+  /:
+    get:
+      operationId: showReportPage
+      summary: Открыть страницу отчётов для преподавателя
+      parameters:
+        - name: assignment
+          in: query
+          schema: { $ref: '#/components/schemas/Identifier' }
+          example: hw-3
+      responses:
+        '200':
+          description: Страница загружает сводку по выбранному заданию через Gateway.
+          content:
+            text/html:
+              schema: { type: string }
   /submit:
     post:
       operationId: submitWork

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Отчёты по заданию · ВышBuild</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f6f8; color: #17243b; font: 16px/1.5 Inter, system-ui, sans-serif; }
+    header { background: #17243b; color: white; padding: 14px max(5vw, calc((100% - 1040px) / 2)); font-size: 19px; font-weight: 750; }
+    main { max-width: 1040px; width: 90%; margin: 48px auto; }
+    h1 { margin: 0 0 24px; font-size: clamp(28px, 5vw, 40px); line-height: 1.15; }
+    form { padding: 22px; background: white; border: 1px solid #d5dce5; border-radius: 10px; }
+    label { display: block; font-weight: 650; margin-bottom: 6px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    input, button { padding: 9px 14px; border-radius: 6px; font: inherit; }
+    input { min-width: 0; max-width: 100%; border: 1px solid #788497; }
+    button { border: 0; color: white; background: #244fab; cursor: pointer; }
+    button:hover { background: #193d8a; }
+    :focus-visible { outline: 3px solid #5281e2; outline-offset: 2px; }
+    #message { margin: 22px 0 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #d5dce5; }
+    th { font-size: 14px; background: #e8edf4; }
+    .passed { color: #17613b; } .failed { color: #9c2c32; }
+    .status { font-weight: 650; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <header>ВышBuild</header>
+  <main>
+    <h1>Отчёты по заданию</h1>
+    <form method="get" action="/">
+      <label for="assignment">ID задания</label>
+      <div class="controls">
+        <input id="assignment" name="assignment" required maxlength="64"
+               pattern="[A-Za-z0-9_\-]{1,64}" placeholder="hw-3"
+               title="От 1 до 64 латинских букв, цифр, дефисов или подчёркиваний">
+        <button>Показать отчёты</button>
+      </div>
+    </form>
+    <p id="message" role="status"></p>
+    <div class="table-wrap">
+      <table hidden aria-label="Попытки сдачи">
+        <thead><tr><th>Сдача</th><th>Студент</th><th>Время сдачи</th><th>Результат</th><th>Подробности</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    const message = document.querySelector('#message');
+    const table = document.querySelector('table');
+    const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'medium' });
+    const details = { 'File is empty': 'Файл пуст', 'File contains data': 'В файле есть данные' };
+
+    function addAttempt(attempt) {
+      const row = table.tBodies[0].insertRow();
+      row.insertCell().textContent = attempt.artifact_id;
+      row.insertCell().textContent = attempt.student_id;
+      row.insertCell().textContent = dateFormat.format(attempt.submitted_at * 1000);
+
+      const status = row.insertCell();
+      status.className = 'status';
+      const report = attempt.report;
+      if (report) {
+        status.textContent = report.success ? 'Пройдено' : 'Не пройдено';
+        status.classList.add(report.success ? 'passed' : 'failed');
+        row.insertCell().textContent = details[report.details] ?? report.details;
+      } else {
+        status.textContent = 'Отчёта пока нет';
+        row.insertCell().textContent = '—';
+      }
+    }
+
+    async function showReports() {
+      const assignment = new URLSearchParams(location.search).get('assignment');
+      if (assignment === null) return;
+      const input = document.querySelector('#assignment');
+      input.value = assignment;
+      if (!input.checkValidity()) {
+        input.reportValidity();
+        return;
+      }
+      message.textContent = 'Загрузка отчётов…';
+      try {
+        const response = await fetch('/assignments/' + encodeURIComponent(assignment) + '/reports');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const attempts = await response.json();
+        if (attempts.length === 0) {
+          message.textContent = 'По этому заданию пока нет сдач.';
+          return;
+        }
+        attempts.forEach(addAttempt);
+        message.textContent = 'Всего сдач: ' + attempts.length;
+        table.hidden = false;
+      } catch (error) {
+        message.textContent = 'Не удалось загрузить отчёты. Повторите запрос. (' + error.message + ')';
+      }
+    }
+    showReports();
+  </script>
+</body>
+</html>

@@ -1,6 +1,0 @@
-/home/svytosdosvidos/Software_design_26_27_wsl/SoftwareDesign_HSE_SE/hw_3/build/CMakeFiles/server.dir
-/home/svytosdosvidos/Software_design_26_27_wsl/SoftwareDesign_HSE_SE/hw_3/build/CMakeFiles/client.dir
-/home/svytosdosvidos/Software_design_26_27_wsl/SoftwareDesign_HSE_SE/hw_3/build/CMakeFiles/file_store.dir
-/home/svytosdosvidos/Software_design_26_27_wsl/SoftwareDesign_HSE_SE/hw_3/build/CMakeFiles/file_analysis.dir
-/home/svytosdosvidos/Software_design_26_27_wsl/SoftwareDesign_HSE_SE/hw_3/build/CMakeFiles/edit_cache.dir
-/home/svytosdosvidos/Software_design_26_27_wsl/SoftwareDesign_HSE_SE/hw_3/build/CMakeFiles/rebuild_cache.dir

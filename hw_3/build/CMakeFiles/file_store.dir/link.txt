@@ -1,1 +1,0 @@
-/usr/bin/c++ CMakeFiles/file_store.dir/src/file_store.cpp.o CMakeFiles/file_store.dir/src/artifact_store.cpp.o -o file_store 
