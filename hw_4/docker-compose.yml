@@ -1,0 +1,40 @@
+services:
+  broker:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --appendfsync always
+    restart: unless-stopped
+    volumes:
+      - broker_data:/data
+
+  orders:
+    build:
+      context: .
+      target: service
+    command: orders
+    restart: unless-stopped
+    depends_on: [broker]
+    volumes:
+      - orders_data:/data
+
+  payments:
+    build:
+      context: .
+      target: service
+    command: payments
+    restart: unless-stopped
+    depends_on: [broker]
+    volumes:
+      - payments_data:/data
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    depends_on: [orders, payments]
+
+volumes:
+  broker_data:
+  orders_data:
+  payments_data:
